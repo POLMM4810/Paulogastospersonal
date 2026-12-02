@@ -1733,6 +1733,19 @@ var QA_TESTS_DEF = [
     var ok=v.nivel==="verde"&&/500,00/.test(v.txt)&&r.nivel==="rojo"&&/Revisa Ocio/.test(r.txt)&&r.cat==="ocio"&&p.nivel==="rojo"&&/200,00/.test(p.txt)&&poco.nivel==="verde"&&html.indexOf('data-tab="ocio"')>0;
     return ok?{ok:true,d:"🟢 "+v.txt+" · 🔴 "+r.txt+" · 🔴 "+p.txt+" · menos de 10 € no avisa ✓"}:{ok:false,d:JSON.stringify([v,r,p,poco])};
   }},
+  {icon:"📈",name:"Ritmo: cuánto puedes gastar al día y cierre previsto",fn:function(){
+    var a=ritmoMes({key:"2099-01",dia:10,total:600,fijos:300,presupuesto:1000,mediaVar:0});
+    var b=ritmoMes({key:"2099-01",dia:10,total:600,fijos:300,presupuesto:1000,mediaVar:310});
+    var c=ritmoMes({key:"2000-01",total:800,fijos:300,presupuesto:1000,mediaVar:310});
+    var e=ritmoMes({key:"2099-01",dia:31,total:1200,fijos:300,presupuesto:1000,mediaVar:310});
+    var s=semaforo({key:nowKey(),total:600,presupuesto:1000,fijos:300,cats:[],prediccion:1230});
+    var html=ritmoHtml(a), dia=new Date().getDate();
+    var ok=a.ritmo===30&&a.prediccion===1230&&a.permitido===18.18&&a.quedan===22&&!a.usaMedia
+      &&b.usaMedia&&b.prediccion===945.48&&c.cerrado&&c.prediccion===800&&c.permitido===null&&ritmoHtml(c)===""
+      &&e.prediccion===1200&&e.permitido===0&&e.quedan===1&&html.indexOf('id="rit-cierre"')>0
+      &&(dia<7||s.nivel==="ambar");
+    return ok?{ok:true,d:"30 €/día → cierre 1.230 € · puedes 18,18 €/día · con media 3 meses 945,48 € · mes cerrado = su total ✓"}:{ok:false,d:JSON.stringify([a,b,c,e,s])};
+  }},
   {icon:"🗂️",name:"Excel: el archivo se genera bien",fn:function(){
     try{
       var out=XLSX_GASTOS.build({hist:XL_HIST,casa:{months:{}},pp:docLocal(),year:2026,nowKey:nowKey(),appDesde:XL_DESDE,generado:"prueba",umbral:0.1});
@@ -2417,7 +2430,7 @@ function renderResumen(){
   // ── HERO: total + progress bar ──
   var presupuesto=meta.presupuesto||2850;
   var pctTotal=presupuesto>0?Math.min(100,(total/presupuesto)*100):0;
-  var sem=semaforoPaulo(total,presupuesto,catTots);
+  var rit=ritmoPaulo(total,presupuesto,catTots), sem=semaforoPaulo(total,presupuesto,catTots,rit);
   var totalBarColor=pctTotal>90?"var(--red)":pctTotal>70?"var(--amber)":"var(--green)";
 
   h+='<div style="background:var(--s1);border-radius:18px;border:1px solid var(--b1);margin-bottom:12px;overflow:hidden;">'
@@ -2432,7 +2445,7 @@ function renderResumen(){
     +'<span style="font-size:11px;color:'+totalBarColor+';font-weight:700;font-family:var(--fm);">'+pctTotal.toFixed(0)+'% GASTADO</span>'
     +'<span style="font-size:11px;color:var(--t3);font-family:var(--fm);">'+(pctTotal<100?fmt(presupuesto-total)+' restante':'⚠ EXCEDIDO')+'</span>'
     +'</div>'
-    +semaforoHtml(sem)
+    +semaforoHtml(sem)+ritmoHtml(rit)
     +'</div>'
 
     // ── 50/30/20 TRAFFIC LIGHT ──
@@ -3689,7 +3702,7 @@ function aiResumen(){
     .map(function(c){return {label:c.label,amt:suma(d,c.id),prev:suma(pd,c.id),lim:(d.alertas||{})[c.id]||0};})
     .filter(function(c){return c.amt>0||c.prev>0;});
   var total=round2(lista.reduce(function(s,c){return s+c.amt;},0)), prevTotal=round2(lista.reduce(function(s,c){return s+c.prev;},0));
-  var fijos=round2(suma(d,"fijos")+suma(d,"inversion")), r=aiRitmo(k,total,fijos);
+  var fijos=round2(suma(d,"fijos")+suma(d,"inversion")+ritmoFijoTag(d,["fijos","inversion"])), r=ritmoMes({key:k,total:total,fijos:fijos,presupuesto:(d.meta||{}).presupuesto||0,mediaVar:ritmoMediaVar(ritmoVarPaulo)});
   return {mes:MESES[+k.slice(5)-1]+" "+k.slice(0,4),dia:r.dia,diasMes:r.diasMes,cerrado:r.cerrado,total:total,prevTotal:prevTotal,
     ingresos:(d.meta||{}).ingresos||2850,fijos:fijos,prediccion:r.prediccion,ritmo:r.ritmo,apuestas:apNeto(d),cats:lista};
 }
@@ -3706,6 +3719,7 @@ function semMedia(id){
 }
 function semaforo(o){
   var r=aiRitmo(o.key,o.total,o.fijos||0), queda=round2((o.presupuesto||0)-o.total), peor=null;
+  if(o.prediccion!=null) r.prediccion=o.prediccion;
   (o.cats||[]).forEach(function(c){
     if(!(c.ref>0)) return;
     var ex=round2(c.amt-c.ref);
@@ -3728,11 +3742,71 @@ function semaforoHtml(s){
     +(s.sub?'<span style="display:block;font-size:11px;color:var(--t2);margin-top:2px;">'+esc(s.sub)+'</span>':'')
     +'</span></button>';
 }
-function semaforoPaulo(total,presupuesto,catTots){
+function semaforoPaulo(total,presupuesto,catTots,rit){
   var al=cur().alertas||{};
   var cl=cats().filter(function(c){return c.id!=="fijos"&&c.id!=="inversion"&&!/apuesta/i.test(c.label);})
     .map(function(c){var lim=al[c.id]||0;return {id:c.id,label:c.label,amt:catTots[c.id]||0,ref:lim||semMedia(c.id),tipo:lim?"límite":"media"};});
-  return semaforo({key:S.curKey,total:total,presupuesto:presupuesto,fijos:(catTots.fijos||0)+(catTots.inversion||0),cats:cl});
+  return semaforo({key:S.curKey,total:total,presupuesto:presupuesto,fijos:rit?rit.fijos:(catTots.fijos||0)+(catTots.inversion||0),cats:cl,prediccion:rit&&rit.prediccion});
+}
+
+// ─── RITMO DEL MES (Inicio, debajo del semáforo) ────────────────────────────
+// Predicción = lo gastado + lo que falta del mes a un ritmo diario que mezcla
+// tu ritmo de este mes (peso = días pasados) con tu media de los 3 meses anteriores
+// (peso = días que faltan). Al principio manda la media; al final, tu ritmo.
+// «Puedes gastar al día» = lo que queda de presupuesto entre los días que faltan (hoy incluido).
+// Fijos automáticos (🔁 fijo mensual) que están en otras categorías (p. ej. Peluquería, Piscina): no son ritmo diario.
+function ritmoFijoTag(md,excl){
+  var g=(md&&md.gastos)||{}, s=0;
+  Object.keys(g).forEach(function(c){ if(excl.indexOf(c)<0) (g[c]||[]).forEach(function(x){ if(x&&x.nota===FIJO_TAG) s+=(+x.importe||0); }); });
+  return round2(s);
+}
+function ritmoMediaVar(varDe){
+  var k=S.curKey, s=0, n=0;
+  for(var i=0;i<3;i++){ k=aiPrevKey(k); var md=S.months[k];
+    if(md&&md.gastos&&Object.keys(md.gastos).length){ s+=varDe(md); n++; } }
+  return n?round2(s/n):0;
+}
+function ritmoMes(o){
+  var r=aiRitmo(o.key,o.total,o.fijos||0), N=r.diasMes;
+  if(o.dia!=null&&!r.cerrado){ r.dia=o.dia; r.ritmo=round2(o.dia>0?Math.max(0,o.total-(o.fijos||0))/o.dia:0); }
+  var d=r.dia, w=N?d/N:1, mv=o.mediaVar>0?o.mediaVar/N:null;
+  var diario=mv===null?r.ritmo:w*r.ritmo+(1-w)*mv;
+  var quedan=Math.max(1,N-Math.max(d,1)+1);
+  var pred=r.cerrado?round2(o.total):round2(o.total+Math.max(0,N-d)*diario);
+  var permitido=(!r.cerrado&&o.presupuesto>0)?round2(Math.max(0,o.presupuesto-o.total)/quedan):null;
+  return {dia:d,diasMes:N,cerrado:r.cerrado,ritmo:r.ritmo,diario:round2(diario),prediccion:pred,
+    fijos:o.fijos||0,permitido:permitido,quedan:quedan,presupuesto:o.presupuesto||0,mediaVar:o.mediaVar||0,usaMedia:mv!==null,pocos:d<7};
+}
+function ritmoHtml(r){
+  if(!r||r.cerrado||r.dia<1) return "";
+  var P=r.presupuesto, pc=P>0?r.prediccion/P:0;
+  var colPred=P>0?(pc>1?"var(--red)":pc>0.9?"var(--amber)":"var(--green)"):"var(--t1)";
+  var colRit=(r.permitido!==null&&r.ritmo>r.permitido)?"var(--amber)":"var(--t1)";
+  function cel(id,lbl,val,col,sub,bord){
+    return '<div id="'+id+'" style="padding:10px 6px;text-align:center;'+(bord?"border-right:1px solid var(--b1);":"")+'">'
+      +'<div style="font-size:8px;color:var(--t3);letter-spacing:1.5px;font-family:var(--fm);margin-bottom:4px;">'+lbl+'</div>'
+      +'<div style="font-size:15px;font-weight:700;color:'+col+';letter-spacing:-.3px;">'+val+'</div>'
+      +'<div style="font-size:9px;color:var(--t3);margin-top:2px;font-family:var(--fm);">'+sub+'</div></div>';
+  }
+  var nota=(r.usaMedia?"Mezcla tu ritmo de este mes con tu media de 3 meses":"Según tu ritmo de este mes")+(r.pocos?" · aún hay pocos días, tómalo como orientación":"");
+  return '<div id="ritmo" style="margin-top:12px;border:1px solid var(--b1);border-radius:12px;overflow:hidden;">'
+    +'<div style="padding:8px 12px;border-bottom:1px solid var(--b1);font-size:9px;color:var(--t3);letter-spacing:2px;font-family:var(--fm);">RITMO DEL MES · DÍA '+r.dia+' DE '+r.diasMes+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;">'
+    +cel("rit-hoy","GASTAS AL DÍA",fmt(r.ritmo),colRit,"en lo variable",true)
+    +cel("rit-puedes","PUEDES AL DÍA",r.permitido===null?"—":fmt(r.permitido),r.permitido===0?"var(--red)":"var(--green)",r.permitido===null?"sin presupuesto":(r.quedan===1?"hoy":r.quedan+" días"),true)
+    +cel("rit-cierre","AL CIERRE",fmt(r.prediccion),colPred,P>0?"de "+fmt(P):"este mes",false)
+    +'</div>'
+    +'<div style="padding:6px 12px 8px;font-size:10px;color:var(--t3);border-top:1px solid var(--b1);">'+nota+'</div>'
+    +'</div>';
+}
+// Lo variable de un mes: todo menos fijos, inversión y apuestas (+ gasolina).
+function ritmoVarPaulo(md){
+  var t=cats().filter(function(c){return c.id!=="fijos"&&c.id!=="inversion"&&!/apuesta/i.test(c.label);})
+    .reduce(function(s,c){return s+(+catTot(c.id,md).total||0);},0);
+  return round2(t-ritmoFijoTag(md,["fijos","inversion"])+(md.gasolina||[]).reduce(function(s,g){return s+(+g.euros||0);},0));
+}
+function ritmoPaulo(total,presupuesto,catTots){
+  return ritmoMes({key:S.curKey,total:total,presupuesto:presupuesto,fijos:round2((catTots.fijos||0)+(catTots.inversion||0)+ritmoFijoTag(cur(),["fijos","inversion"])),mediaVar:ritmoMediaVar(ritmoVarPaulo)});
 }
 
 function renderCuenta(){
