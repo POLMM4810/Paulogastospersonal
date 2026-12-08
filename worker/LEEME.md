@@ -26,12 +26,18 @@ Las apps solo saben su dirección (no es secreta). Sirve para las dos apps.
 2. En la app: **Más → Gestionar → Inteligencia artificial** → pega → **Guardar y probar**.
 3. Debe salir **✅ Conectado**. Se hace una vez por móvil (vale para las dos apps).
 
+## Actualizar el Worker (cuando cambie `gastos-ia.js`)
+1. Cloudflare → Workers & Pages → `gastos-ia` → **Edit code**.
+2. Borra todo, pega el `worker/gastos-ia.js` nuevo (botón **Raw** en GitHub) → **Deploy**.
+3. La clave (secreto) y la dirección no cambian.
+
 ## Si algo falla
 | Mensaje en la app | Qué hacer |
 |---|---|
 | ⚠️ falta el secreto GEMINI_API_KEY | Repite el paso 3 |
 | ❌ sesión no válida | Cierra sesión en la app y vuelve a entrar |
 | ❌ sin conexión con la IA | Revisa la dirección copiada (https://…workers.dev) |
+| ❌ … ruta no encontrada (al leer un extracto) | El Worker es antiguo: haz «Actualizar el Worker» |
 | Gemini está al límite gratis | Espera unos minutos o al día siguiente |
 
 Si el Worker falla, las apps siguen funcionando: el Asesor muestra el análisis local y el ticket se escribe a mano.
@@ -39,5 +45,5 @@ Si el Worker falla, las apps siguen funcionando: el Asesor muestra el análisis 
 ## Seguridad
 - Solo acepta peticiones desde `https://polmm4810.github.io` **y** con sesión de Firebase de Paulo o Miriam (comprueba la firma del token de Google en cada petición).
 - La clave de Gemini nunca sale del Worker.
-- Límites: 1,5 MB por foto, 200 peticiones por persona y día.
+- Límites: 4,5 MB por petición (PDF de hasta 3 MB), 200 peticiones por persona y día.
 - Plan gratis de Gemini: Google puede usar lo que envías para mejorar sus productos. Si no quieres, activa la facturación en AI Studio (de pago).

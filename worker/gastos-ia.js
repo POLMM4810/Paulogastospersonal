@@ -5,6 +5,7 @@
 //    (Paulo o Miriam): comprueba la firma del token de Google en cada petición.
 //  - POST /advice  → consejos del mes (texto)
 //  - POST /ticket  → lee una foto de ticket: importe, fecha, comercio, categoría
+//  - POST /extracto → lee un extracto del banco (PDF o captura): lista de cargos
 //  - GET  /ping    → comprueba la conexión (no gasta cuota de Gemini)
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -15,7 +16,7 @@ const UIDS = [                                    // Paulo, Miriam
   "uLez9zawe0Ux5LoOT8Lagcv43Us2",
 ];
 const MODELOS = ["gemini-flash-lite-latest", "gemini-2.5-flash-lite"]; // se prueba en orden
-const MAX_BYTES = 1500000;                        // 1,5 MB por petición
+const MAX_BYTES = 4500000;                        // 4,5 MB por petición (PDF de 3 MB en base64)
 const MAX_DIA = 200;                              // peticiones por persona y día (por servidor)
 const JWK_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 
@@ -43,13 +44,14 @@ export default {
       }
       if (req.method !== "POST") return json({ error: "Ruta no encontrada" }, 404);
       const largo = Number(req.headers.get("Content-Length") || 0);
-      if (largo > MAX_BYTES) return json({ error: "Foto demasiado grande" }, 413);
+      if (largo > MAX_BYTES) return json({ error: "Archivo demasiado grande" }, 413);
       const txt = await req.text();
-      if (txt.length > MAX_BYTES) return json({ error: "Foto demasiado grande" }, 413);
+      if (txt.length > MAX_BYTES) return json({ error: "Archivo demasiado grande" }, 413);
       let body; try { body = JSON.parse(txt); } catch (e) { return json({ error: "Datos no válidos" }, 400); }
       if (!env.GEMINI_API_KEY) return json({ error: "Falta el secreto GEMINI_API_KEY en el Worker" }, 500);
       if (ruta === "/advice") return json(await consejo(body, env));
       if (ruta === "/ticket") return json(await ticket(body, env));
+      if (ruta === "/extracto") return json(await extracto(body, env));
       return json({ error: "Ruta no encontrada" }, 404);
     } catch (e) {
       const m = String(e && e.message || e);
@@ -153,7 +155,7 @@ async function consejo(b, env) {
     "TOTAL GASTADO: " + eur(r.total) + " · MES ANTERIOR COMPLETO: " + eur(r.prevTotal),
     app === "paulo" ? "INGRESOS DEL MES: " + eur(r.ingresos) : "PAGA PAULO: " + eur(r.paulo) + " · PAGA MIRIAM: " + eur(r.miriam) + " · ABUELO: " + eur(r.abuelo),
     "GASTOS FIJOS DEL MES (ya incluidos): " + eur(r.fijos),
-    "PREDICCIÓN DE CIERRE (calculada por la app: fijos + variable al ritmo actual): " + eur(r.prediccion),
+    "PREDICCIÓN DE CIERRE (calculada por la app: lo gastado + lo que queda al ritmo del mes mezclado con la media de 3 meses): " + eur(r.prediccion),
     "RITMO VARIABLE: " + eur(r.ritmo) + " al día",
     app === "paulo" ? "APUESTAS (neto del mes, + = ganado): " + eur(r.apuestas) : "",
     "POR CATEGORÍA:", lista(r.cats),
@@ -198,4 +200,40 @@ async function ticket(b, env) {
     categoria: cats.some((c) => c.id === o.categoria) ? o.categoria : "",
     modelo: g.modelo,
   };
+}
+
+// ── /extracto ───────────────────────────────────────────────────────────────
+async function extracto(b, env) {
+  const data = String(b && b.data || "");
+  const mime = /^(application\/pdf|image\/(jpeg|png|webp))$/.test(b && b.mime) ? b.mime : "";
+  if (!mime) throw new Error("archivo no válido (PDF o foto)");
+  if (data.length < 100 || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 200))) throw new Error("archivo no válido");
+  const cats = (Array.isArray(b.cats) ? b.cats : []).slice(0, 30)
+    .map((c) => ({ id: txt(c.id, 30), label: txt(c.label, 30) })).filter((c) => c.id);
+  const hoy = /^\d{4}-\d{2}-\d{2}$/.test(b.hoy) ? b.hoy : new Date().toISOString().slice(0, 10);
+  const pide = "Es un extracto o lista de movimientos de una cuenta o tarjeta de un banco de España. "
+    + "Devuelve SOLO los CARGOS (dinero que sale: compras, recibos, transferencias enviadas, comisiones). "
+    + "Ignora los abonos (nómina, ingresos, devoluciones recibidas), los saldos y los totales. "
+    + "Para cada cargo: fecha de la operación (AAAA-MM-DD; si no aparece el año, dedúcelo del extracto o usa el de " + hoy + "), "
+    + "concepto corto y claro (comercio o destinatario, máximo 40 letras, sin números de tarjeta ni referencias), "
+    + "importe en euros como número POSITIVO y la categoría que mejor encaja de esta lista (usa el id exacto):\n"
+    + cats.map((c) => c.id + " = " + c.label).join("\n")
+    + "\nSi no es un extracto bancario, devuelve la lista vacía.";
+  const g = await gemini(env, [{ inline_data: { mime_type: mime, data } }, { text: pide }], {
+    temperature: 0, maxOutputTokens: 8192, responseMimeType: "application/json",
+    responseSchema: { type: "OBJECT", properties: { movimientos: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      fecha: { type: "STRING" }, concepto: { type: "STRING" }, importe: { type: "NUMBER" }, categoria: { type: "STRING" } },
+      required: ["fecha", "concepto", "importe", "categoria"] } } }, required: ["movimientos"] },
+  });
+  let o; try { o = JSON.parse(g.texto); } catch (e) { throw new Error("respuesta no legible (¿extracto muy largo?)"); }
+  const movimientos = (Array.isArray(o.movimientos) ? o.movimientos : []).slice(0, 300).map((m) => {
+    const imp = num(Math.abs(Number(m.importe)));
+    return {
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) ? m.fecha : "",
+      concepto: txt(m.concepto, 40).trim(),
+      importe: imp > 0 && imp < 100000 ? imp : 0,
+      categoria: cats.some((c) => c.id === m.categoria) ? m.categoria : "",
+    };
+  }).filter((m) => m.importe > 0);
+  return { movimientos, modelo: g.modelo };
 }
