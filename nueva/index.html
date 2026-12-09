@@ -504,7 +504,7 @@ body *:not(svg):not(svg *){letter-spacing:normal!important;}
 .nx-cat{min-height:104px;gap:8px;color:var(--t1);font-size:14px;font-weight:600;background:linear-gradient(180deg,var(--s1),#0F141C);}
 .bnav-btn::before{top:-1px;height:3px;border-radius:0 0 3px 3px;}
 .bnav-btn.on::before{width:58%;box-shadow:0 0 12px rgba(91,140,255,.9),0 2px 18px rgba(91,140,255,.5);}
-.bnav-icon{width:26px;height:26px;}
+.bnav-icon{width:28px;height:28px;}
 .bnav-btn .bnav-icon svg{filter:drop-shadow(0 0 3px rgba(255,255,255,.08));}
 .bnav-btn.on .bnav-icon svg{filter:drop-shadow(0 0 7px rgba(91,140,255,.95));}
 .bnav-btn.on .bnav-label{text-shadow:0 0 10px rgba(91,140,255,.6);}
@@ -1656,12 +1656,12 @@ function renderBottomNav(){
     // Icon div with inline SVG
     var iconDiv = document.createElement("div");
     iconDiv.className = "bnav-icon";
-    iconDiv.style.cssText = "width:26px;height:26px;color:" + (on ? "var(--blue)" : "var(--t3)");
+    iconDiv.style.cssText = "width:28px;height:28px;color:" + (on ? "var(--blue)" : "#B4BCCB");
     iconDiv.innerHTML = g.svg;
     // Label
     var lbl = document.createElement("span");
     lbl.className = "bnav-label";
-    lbl.style.color = on ? "var(--blue)" : "var(--t3)";
+    lbl.style.color = on ? "var(--blue)" : "#A3ADBD";
     lbl.textContent = g.label;
     btn.appendChild(iconDiv);
     btn.appendChild(lbl);
@@ -1687,7 +1687,7 @@ function navMark(groupId){
   var ids=getNavGroups().map(function(g){return g.id;}), bs=document.querySelectorAll("#bottom-nav .bnav-btn");
   for(var i=0;i<bs.length;i++){
     var on=ids[i]===groupId; bs[i].className="bnav-btn"+(on?" on":"");
-    bs[i].firstChild.style.color=on?"var(--blue)":"var(--t3)"; bs[i].lastChild.style.color=on?"var(--blue)":"var(--t3)";
+    bs[i].firstChild.style.color=on?"var(--blue)":"#B4BCCB"; bs[i].lastChild.style.color=on?"var(--blue)":"#A3ADBD";
   }
 }
 
