@@ -3352,7 +3352,7 @@ function renderAhorro(){
       +(lim>0?"<span class='ah-lim-s'>"+fmt(amt)+" · "+pctTxt(amt,lim)+"</span><span class='ct-bar' style='margin-top:6px;height:6px;display:block;'><i style='width:"+Math.min(100,pc).toFixed(0)+"%;background:"+bc+";'></i></span>"
         :"<span class='ah-lim-s'>"+fmt(amt)+" · sin límite</span>")
       +"</span></button>"
-      +"<input class='inline-in ah-in' type='text' inputmode='decimal' placeholder='0' id='alim-"+cat.id+"' value='"+(lim||"")+"' onchange='updateAlerta(\""+cat.id+"\",this.value)' aria-label='Límite de "+esc(cat.label)+"'>"
+      +"<input class='inline-in ah-in' type='text' inputmode='decimal' placeholder='0' id='alim-"+cat.id+"' value='"+(lim||"")+"' onchange='updateAlerta(\""+cat.id+"\",this.value)' aria-label=\"Límite de "+esc(cat.label)+"\">"
       +"</div>";
   });
   if(avisos) h+="<div class='card' id='ah-avisos'><div class='gr-hd'><span class='gr-t'>Avisos</span><span class='gr-s'>desde el 80 % del límite</span></div><div class='gr-bd' style='padding-top:4px;'>"+avisos+"</div></div>";
