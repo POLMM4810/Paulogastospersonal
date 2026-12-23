@@ -8,7 +8,7 @@
 | 1. F1 Base y añadir gasto | Crear `nueva/`, modo prueba, estilos base y la ventana grande ➕ de 2 pasos | Mirar las capturas, unir la PR y probarla en el móvil | 2 (Paulo + Casa) | ✅ |
 | 2. F2 Inicio | Inicio con 3 bloques; el ritmo y el 50/30/20 pasan a Ahorro | Igual | 2 | ✅ |
 | 3. F3 Gastos y Gráficas | Resumen arriba, detalle debajo, más espacio | Igual | 2 | ✅ |
-| 4. F4 Ahorro y Más | Más en dos secciones: «Uso diario» y «Ajustes y avanzado» | Igual | 2 | ⏳ |
+| 4. F4 Ahorro y Más | Más en dos secciones: «Uso diario» y «Ajustes y avanzado» | Igual | 2 | ✅ |
 | 5. F5 Recibos anuales (A) | Lista de recibos y aviso 7 días antes | 2–3 recibos reales (concepto, importe, mes) | 2 | — |
 | 6. F6 Huchas (B) | Metas de ahorro con barra, dentro de Ahorro | Una o dos metas reales | 2 | — |
 | 7. Paso a definitiva | Etiqueta de respaldo, activar el guardado y que la nueva sustituya a la antigua | Decir «me la quedo» | 2 | — |
@@ -20,11 +20,23 @@
 
 **Ritmo recomendado:** un paso por chat. Abrir un chat nuevo en cada paso con el resumen de abajo, actualizado.
 
-## Resumen para pegar en un chat nuevo (Claude Code)
+## Estado y siguiente paso (lo lee Claude al empezar cada chat)
 
-> Apps de gastos (skill gastos-apps v4.10). Repos POLMM4810/Paulogastospersonal y POLMM4810/casa-pm. Estado a 10/12/2026: app actual con versión 202612092345 y app nueva (`/nueva`) con versión 202612101800 en los dos repos (PR de F4 en la rama `claude/app-nueva-f4`). Test QA 31/31 y 30/30. Etiqueta `respaldo-2026-12-09` (d3b42be / 623175a).
-> Proyecto: **app nueva de gastos como experimento aparte** en `nueva/index.html` (URL …/nueva). Modo prueba: lee Firebase real y NUNCA escribe (fbWrite desactivado, franja «Modo prueba»). Claves de localStorage propias (`ppn3`/`cpmn3`), con PIN e inicio de sesión propios. La app actual no se toca.
-> Hecho: paso 0 · F1 base + ventana ➕ · F2 Inicio (3 bloques; ritmo y 50/30/20 en Ahorro) · F3 Gastos/Gráficas (probada en el iPhone el 10/12) · Foto del ticket desde la cámara (probada) · F4 Ahorro y Más (en PR): cabecera compacta que se oculta al bajar, eje de Evolución en español («4,9 mil») sin etiquetas que se pisen, «<1 %», Ahorro con el resumen arriba y Más en «Uso diario» y «Ajustes y avanzado» (cada apartado de Gestionar con su propia pantalla).
-> Quedan: probar F4 en el iPhone · F5 Recibos anuales · F6 Huchas · 7 Paso a definitiva · 8 Logo opcional.
-> Directrices de diseño: las de `docs/prompt-rediseno-gastos.md`. Sin CDN, letra del sistema, tabular-nums, sin mayúsculas forzadas, iconos SVG sin emojis, 44 px táctil, 13 px mínimo.
-> Hoy toca: **F5 Recibos anuales** (lista de recibos y aviso 7 días antes), empezando por Paulo Personal; te paso 2–3 recibos reales (concepto, importe, mes). Rama `claude/app-nueva-f5`, pruebas, `/security-review`, capturas de antes/después y PR por REST; yo la uno. Pide permiso de escritura en los repos al empezar.
+**Para empezar un chat nuevo de Code basta con pegar:**
+> Lee `docs/plan-app-nueva.md` del repo POLMM4810/Paulogastospersonal y sigue con el siguiente paso. Mis recibos anuales: …
+
+**Estado a 23/12/2026**
+- Skill gastos-apps v4.10. Repos POLMM4810/Paulogastospersonal y POLMM4810/casa-pm.
+- App actual: versión 202612092345 (no se toca). App nueva (`nueva/index.html`, URL …/nueva): versión 202612101830 en los dos repos. Test QA 31/31 y 30/30. Etiqueta `respaldo-2026-12-09` (d3b42be / 623175a).
+- Modo prueba: lee Firebase real y NUNCA escribe (fbWrite desactivado, franja «Modo prueba»). Claves de localStorage propias (`ppn3`/`cpmn3`), con PIN e inicio de sesión propios.
+- Hecho: paso 0 · F1 · F2 · F3 · F4 Ahorro y Más (PR #20 Paulo y #15 Casa, 10/12, probada en el iPhone) con la barra inferior de un color por botón (Inicio azul, Gastos ámbar, Gráficas violeta, Ahorro verde, Más turquesa).
+- F5 es **Recibos anuales** (el plan antiguo de «Gastos grandes» de otro chat queda descartado).
+
+**Siguiente paso (un chat):**
+1. **F5 Recibos anuales**: lista de recibos (concepto, importe, mes, Paulo o Casa), aviso en Inicio 7 días antes del cobro y lo reservado para ellos en Ahorro. Paulo pega sus recibos reales al empezar; si no los da, se ponen de ejemplo.
+2. **Estilo de tarjetas «Con colores»** (elegido el 11/12 en la maqueta https://claude.ai/artifact/KBLTYbnkM9JFrSGKTjEwjA): tarjetas de cristal con borde y halo del color de cada categoría; al tocar, brillo breve (en iPhone hace falta un `touchstart` vacío para que se vea `:active`); la elegida se queda iluminada. En la ventana ➕ (cuadrícula y fila), en la hoja de Gastos y en las tarjetas de Inicio. La barra inferior sigue igual.
+3. **Skill gastos-apps v4.11** con lo de F3–F4: cabecera compacta que se oculta al bajar (`#hdr.oculta`), `pctTxt` («<1 %»), `fmtMil` («4,9 mil»), Ahorro con resumen arriba, `MAS_SECC`/`MAS_PAG`/`masPage` (cada apartado de Gestionar con su pantalla), `NAV_COL`/`navCol`, iconos nuevos (excel, extracto, reglas, ia, copia, cuenta, categorias).
+
+**Pendientes aparte:** la foto del ticket falló el 10/12 (parecía la IA saturada): Paulo la prueba en el móvil con tickets reales y, si falla, trae la captura del error. Quedan después F6 Huchas · 7 Paso a definitiva · 8 Logo opcional.
+
+**Cómo se trabaja:** directrices de `docs/prompt-rediseno-gastos.md`. Empezar por Paulo Personal. Pedir permiso de escritura en los dos repos al empezar. Rama `claude/app-nueva-f5`, pruebas (Playwright 390×844, 0 errores, Test QA sin fallos), `/security-review`, capturas de antes y después, versión subida y PR por REST; Paulo la une. Las ramas unidas se borran solas.
