@@ -23,7 +23,7 @@
 ## Estado y siguiente paso (lo lee Claude al empezar cada chat)
 
 **Para empezar un chat nuevo de Code basta con pegar:**
-> Lee `docs/plan-app-nueva.md` del repo POLMM4810/Paulogastospersonal y sigue con el siguiente paso. Mis recibos anuales: …
+> Lee `docs/plan-app-nueva.md` del repo POLMM4810/Paulogastospersonal y sigue con el siguiente paso. Te adjunto mis copias y mi Excel de gastos.
 
 **Estado a 23/12/2026**
 - Skill gastos-apps v4.10. Repos POLMM4810/Paulogastospersonal y POLMM4810/casa-pm.
@@ -33,7 +33,7 @@
 - F5 es **Recibos anuales** (el plan antiguo de «Gastos grandes» de otro chat queda descartado).
 
 **Siguiente paso (un chat):**
-1. **F5 Recibos anuales**: lista de recibos (concepto, importe, mes, Paulo o Casa), aviso en Inicio 7 días antes del cobro y lo reservado para ellos en Ahorro. Paulo pega sus recibos reales al empezar; si no los da, se ponen de ejemplo.
+1. **F5 Recibos anuales**: lista de recibos (concepto, importe, mes, Paulo o Casa), aviso en Inicio 7 días antes del cobro y lo reservado para ellos en Ahorro. Los recibos salen de los datos reales de Paulo, que adjunta al empezar: copia JSON de Paulo Personal y de Casa (Más → Copias → Descargar copia; cubren desde octubre de 2026) y su Excel de gastos de años anteriores (INGRESOS_GASTOS…xlsx). Claude busca los pagos que se repiten una vez al año (IBI, basura, seguros de hogar, alquiler y coche, ITV, aceite y filtros…), propone la lista con el importe del último año y el mes, y Paulo la confirma antes de meterla. Nada inventado. Los archivos de datos no se suben al repo: solo la lista confirmada.
 2. **Estilo de tarjetas «Con colores»** (elegido el 11/12 en la maqueta https://claude.ai/artifact/KBLTYbnkM9JFrSGKTjEwjA): tarjetas de cristal con borde y halo del color de cada categoría; al tocar, brillo breve (en iPhone hace falta un `touchstart` vacío para que se vea `:active`); la elegida se queda iluminada. En la ventana ➕ (cuadrícula y fila), en la hoja de Gastos y en las tarjetas de Inicio. La barra inferior sigue igual.
 3. **Skill gastos-apps v4.11** con lo de F3–F4: cabecera compacta que se oculta al bajar (`#hdr.oculta`), `pctTxt` («<1 %»), `fmtMil` («4,9 mil»), Ahorro con resumen arriba, `MAS_SECC`/`MAS_PAG`/`masPage` (cada apartado de Gestionar con su pantalla), `NAV_COL`/`navCol`, iconos nuevos (excel, extracto, reglas, ia, copia, cuenta, categorias).
 
