@@ -25,8 +25,8 @@
 **Para empezar un chat nuevo de Code basta con pegar:**
 > Lee `docs/plan-app-nueva.md` del repo POLMM4810/Paulogastospersonal y sigue con el siguiente paso. Te adjunto mis copias y mi Excel de gastos.
 
-**Estado a 24/12/2026**
-- Repos POLMM4810/Paulogastospersonal y POLMM4810/casa-pm. App nueva (`nueva/index.html`, URL …/nueva): versión 202612241000 en Paulo (F6); Casa sin cambios. Test QA 39/39 (Paulo) y 31/31 (Casa). Etiqueta `respaldo-2026-12-09` (d3b42be / 623175a).
+**Estado a 25/12/2026**
+- Repos POLMM4810/Paulogastospersonal y POLMM4810/casa-pm. App nueva (`nueva/index.html`, URL …/nueva): versión 202612250100 en Paulo (F6 + orden del plan); Casa sin cambios. Test QA 39/39 (Paulo) y 31/31 (Casa). Etiqueta `respaldo-2026-12-09` (d3b42be / 623175a).
 - Modo prueba: lee Firebase real y NUNCA escribe (fbWrite desactivado, franja «Modo prueba»). Claves de localStorage propias (`ppn3`/`cpmn3`), con PIN e inicio de sesión propios.
 - Hecho: paso 0 · F1 · F2 · F3 · F4 · F5 Recibos anuales y tarjetas «Con colores» · **F6 Mi objetivo** (Paulo).
 - App actual: el fijo «Seguro piso alquiler» se quita en una PR aparte, porque ese seguro ya va en los recibos anuales de Paulo Personal.
@@ -44,6 +44,7 @@
 - **Recibo pagado**: «Pagado» lo saca de lo apartado hasta donde llegue (`pag`, `pagCasa`); solo el resto es gasto del mes.
 - **Colchón** = dinero en cuentas + fondos elegidos − apartado para recibos − recibos pagados desde el último saldo escrito. «Me deben» no suma; «He cobrado una parte» lo pasa a cuentas.
 - **Sobrante** = `meta.ingresos` (la renta ya va dentro) − gasto previsto − recibos al mes. El gasto sale de `XLSX_GASTOS.movimientos` (misma regla que el Excel) y la predicción de `ritmoMes`. Inversiones aparte. Pagos anuales, vacaciones y apuestas cuentan, pero no marcan el ritmo de los días que faltan. Si Casa no se puede leer, no da cifra.
+- **Orden del plan** (`obPlan`, cambiado el 25/12/2026): 1) amortizar la hipoteca 2 (mientras quede pendiente en Patrimonio) · 2) llenar el colchón · 3) entrada del piso. Un gasto con «aportación» o «amortización» en el concepto no cuenta como gasto del mes.
 - **Partidas que se pasan**: contra la media mensual del año anterior, como el Excel.
 - **Ingresos**: un mes nuevo hereda los del anterior (`ingresosPrevio`). Ojo: si el mes se crea antes en la app actual, manda lo que ponga allí.
 
